@@ -96,6 +96,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-
 details summary{cursor:pointer}
 section[hidden]{display:none}
 @media print{.pl-tabs,.pl-per{display:none}section[hidden]{display:block}.pl-wrap{overflow:visible}}
+.pl-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin:0 0 14px}.pl-ctl .pl-per{margin:0}
+.pl-sel{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:7px 14px}
+.pl-t tr.clk{cursor:pointer}.pl-t tr.clk:focus-visible{outline:2px solid var(--warn);outline-offset:-2px}.pl-t tr.sel th,.pl-t tr.sel td{background:rgba(200,100,42,.12)}
 </style>
 </head>
 <body>
@@ -104,6 +107,7 @@ section[hidden]{display:none}
 <p class="pl-eyebrow">Жена Миллионера 4.0 · Королевская энергия</p>
 <h1 class="pl-title">Пульс отдела продаж</h1>
 <p class="pl-lead" id="lead"></p>
+<div class="pl-ctl" id="ctl"></div>
 <div class="pl-tabs" id="tabs"></div>
 <div id="pages"></div>
 </div>
@@ -151,8 +155,12 @@ function planCard(p){var k=kv('o_kpi');if(!k.pl_min)return;var c=el('div','pl-ca
  var s=el('div','pl-scale');s.appendChild(el('span','','0'));s.appendChild(el('span','','мин '+mln(k.pl_min)+' · ср '+mln(k.pl_mid)+' · макс '+mln(k.pl_max)));c.appendChild(s);
  c.appendChild(el('div','pl-sub','Выполнено '+pc(k.pl_pct)+' минимального плана. ЖМ 4.0: '+rub(k.pl_zhm)+', КЭ 2: '+rub(k.pl_ke)+', ЖМ 3: '+rub(k.pl_zhm3)+'. '+(D.d_kpi?('Ноябрь закрыт по 30.11 включительно'+(k.pl_left>0?': до минимального плана не хватило '+rub(k.pl_left)+'.':': минимальный план выполнен.')+' Оплаты с 01.12 — на странице «Пульс Декабрь».'):('До минимума '+rub(k.pl_left)+': это '+rub(k.pl_day)+' в день на оставшиеся дни месяца ('+nf.format(k.pl_days)+').'))));
  if(k.pl_pace&&!D.d_kpi)c.appendChild(el('div','pl-sub','Темп сейчас '+rub(k.pl_pace)+' в день. При таком темпе к концу месяца будет '+rub(k.pl_fc)+' — '+pc(k.pl_fc_pct)+' минимума.'));p.appendChild(c)}
-var PAGES=[];
-function page(id,title,fn){PAGES.push({id:id,title:title,fn:fn})}
+var PG={},TABS=[];
+function page(id,title,fn){PG[id]=fn}
+function tab(id,title,fn){TABS.push({id:id,title:title,fn:fn})}
+var MONTH=D.d_kpi?'dec':'nov',PERIOD='month',LVL='min';
+var DEC={min:50e6,mid:67e6,max:84e6,old:{min:7812500,mid:10468750,max:13125000},nov:{min:5468750,mid:7328125,max:9187500},novn:['Ирина Яценко','Виктория Сидорова'],team:['Злата','Елизавета Аллабергенова','Екатерина Трофимова','Ирина','Александра Гоцуляк','Ирина Яценко','Виктория Сидорова'],days:31};
+var LV={min:'Минимум',mid:'Средний',max:'Максимум'};
 
 page('pulse','Пульс Ноябрь',function(p){var k=kv('p_kpi'),o=kv('o_kpi');
  planCard(p);note(p,'План ноября — чистыми, как в таблице ЗП: по каждому заказу команды «Заработано» минус оплаченное в октябре; брони МОПов считаются.');
@@ -160,7 +168,7 @@ page('pulse','Пульс Ноябрь',function(p){var k=kv('p_kpi'),o=kv('o_kpi
   card(g,'Оплачено с комиссиями · '+r['Период'],fmt(r['Оплачено, ₽'],'₽'),null,true);card(g,'За вычетом комиссий',fmt(r['Заработано, ₽'],'₽'),r['Заработано с бронями, ₽']?'с бронями: '+rub(r['Заработано с бронями, ₽']):null);
   card(g,'Оплат ЖМ 4.0',n1(r['Оплат ЖМ, шт']),'Королевская энергия: '+n1(r['Оплат КЭ, шт']));card(g,'Броней оплачено',n1(r['Броней оплачено, шт']),'на '+fmt(r['Брони, ₽'],'₽'));card(g,'Средний чек',fmt(r['Средний чек, ₽'],'₽'));
   note(host,'Как посчитан период: '+(r['Метод']||'—')+'.')}
- switcher(p,'Период',[['today','Сегодня'],['yday','Вчера'],['week','Неделя'],['month','Месяц'],['all','Весь запуск']],'month',per);p.appendChild(host);per('month');
+ p.appendChild(host);per({day:'today',week:'week',month:'month',all:'all'}[PERIOD]);
  h2(p,'Весь запуск · Жена Миллионера 4.0');var g=grid(p,'g3');
  card(g,'Оплачено с комиссиями',rub(k.zhm_paid),'+'+rub(k.zhm_y_paid)+' за '+k.yday_lbl+'. Полные и частичные оплаты.',true,'pl-big');card(g,'За вычетом комиссий',rub(k.zhm_got),null,false,'pl-big');card(g,'Итого с внутренними рассрочками',rub(k.zhm_total),'ещё к сбору '+rub(k.zhm_rest),false,'pl-big');
  g=grid(p,'g5');card(g,'Полных оплат',n1(k.zhm_full));card(g,'Частичных оплат',n1(k.zhm_part));card(g,'Заказы без менеджера',n1(k.zhm_auto_n),'на '+rub(k.zhm_auto_sum));card(g,'Оплатили бронь',n1(k.bron_n),'+'+n1(k.bron_y)+' за '+k.yday_lbl);card(g,'Бронь → тариф',pc(k.cr_any),'купили '+n1(k.bron_any)+' с частичными; завершён у '+n1(k.bron_full)+'; без тарифа '+n1(k.bron_wait));
@@ -176,10 +184,10 @@ page('pulse','Пульс Ноябрь',function(p){var k=kv('p_kpi'),o=kv('o_kpi
 
 page('dec','Пульс Декабрь',function(p){var k=kv('d_kpi');
  note(p,'Всё, что пришло с 00:00 01.12 по московскому времени. Ноябрь закрыт по 30.11 включительно и на этой странице не учитывается. Срез: '+(k.cut||'—')+'.');
- var g=grid(p,'g3');card(g,'Оплачено с комиссиями · декабрь',rub(k.dec_paid||0),'ЖМ 4.0 + Королевская энергия 2 + ЖМ 3, без броней',true,'pl-big');card(g,'За вычетом комиссий',rub(k.dec_earn||0),'по заказам с менеджером '+rub(k.dec_mop_earn||0)+', без менеджера '+rub(k.dec_auto_earn||0),false,'pl-big');card(g,'Оплат за декабрь',n1(k.dec_n),'возвратов '+n1(k.ref_n)+((k.ref_sum||0)?' на '+rub(k.ref_sum):''),false,'pl-big');
+ periodDec(p,k);var g;
  h2(p,'По продуктам');g=grid(p,'g3');
  [['zhm','Жена Миллионера 4.0'],['ke','Королевская энергия 2'],['zhm3','ЖМ 3']].forEach(function(x){var q=x[0];card(g,x[1],rub(k[q+'_paid']||0),'за вычетом комиссий '+rub(k[q+'_earn']||0)+'. Новых продаж '+n1(k[q+'_new'])+' на '+rub(k[q+'_new_sum']||0)+', доплат по рассрочкам '+n1(k[q+'_dop'])+' на '+rub(k[q+'_dop_sum']||0)+'.')});
- g=grid(p,'g5');card(g,'ЖМ 4.0: закрыто полностью',n1(k.zhm_full));card(g,'ЖМ 4.0: частичных оплат',n1(k.zhm_part));card(g,'Броней оплачено',n1(k.bron_n),'на '+rub(k.bron_sum||0));card(g,'Заявок в «Курс ЖМ»',n1(k.leads_op),'созданы в amoCRM с 01.12');card(g,'Заявок лидорубам',n1(k.leads_lido),'созданы в amoCRM с 01.12');
+ g=grid(p,'g5');card(g,'ЖМ 4.0: закрыто полностью',n1(k.zhm_full));card(g,'ЖМ 4.0: частичных оплат',n1(k.zhm_part));
  note(p,'Новая продажа — на конец 30.11 по заказу не было оплат. Доплата — деньги по заказу, который уже был оплачен частично. Сумма считается по каждому заказу как разница с закрытием ноября.');
  h2(p,'По дням');table(p,'d_days');
  h2(p,'По менеджерам');table(p,'d_mgr');
@@ -230,10 +238,10 @@ page('quick','Быстрая отчётность',function(p){
  switcher(p,'Сегмент',[['Оплаченные брони','Оплаченные брони'],['«Оплатить сразу» + неоплаченные заказы','Оплатить сразу'],['«Задать вопрос»','Задать вопрос'],['Неоплаченные брони','Неоплаченные брони'],['*','Все сегменты']],QS,function(v){QS=v;cmp()});
  switcher(p,'Показывать',[['pct','долю от сегмента, %'],['n','количество сделок']],QM,function(v){QM=v;cmp()});p.appendChild(ch);cmp();
  note(p,'Три полосы — дни 1, 2 и 3. Справа разница дня 3 к дню 2: зелёная — день 3 лучше, оранжевая — хуже. Заявки дня 3 на сутки-двое моложе, поэтому часть разницы объясняется временем.');
- h2(p,'Готовые тексты отчётов');var g=grid(p,'g2');(D.q_text||[]).forEach(function(r){var c=el('div','pl-card'),b=el('button','pl-copy','Скопировать');b.type='button';b.addEventListener('click',function(){try{navigator.clipboard.writeText(String(r.text||''));b.textContent='Скопировано'}catch(e){}});c.appendChild(b);c.appendChild(el('div','pl-lab',r['Заголовок']));c.appendChild(el('pre','pl-pre',r.text));g.appendChild(c)})});
+});
+function reportText(p){h2(p,'Готовый текст отчёта');var g=grid(p,'g2');(D.q_text||[]).forEach(function(r){var c=el('div','pl-card'),b=el('button','pl-copy','Скопировать');b.type='button';b.addEventListener('click',function(){try{navigator.clipboard.writeText(String(r.text||''));b.textContent='Скопировано'}catch(e){}});c.appendChild(b);c.appendChild(el('div','pl-lab',r['Заголовок']));c.appendChild(el('pre','pl-pre',r.text));g.appendChild(c)})}
 
-page('mops','МОПы · план и факт',function(p){planCard(p);note(p,'План ноября — чистыми со всеми ВНР: 50 / 57 / 65 млн ₽. Факт — как в таблице ЗП: по каждому заказу менеджера «Заработано» минус оплаченное в октябре, по ЖМ 4.0 (с бронями), Королевской энергии 2 и ЖМ 3.');
- h2(p,'Каждый МОП');var g=grid(p,'g2');(D.mop_cards||[]).forEach(function(r,i){var c=el('div','pl-card'),lab=el('div','pl-lab',r['Менеджер']);lab.appendChild(el('span','pl-rank','№ '+(i+1)+' по факту'));c.appendChild(lab);c.appendChild(el('div','pl-mid',rub(r['Факт, ₽']||0)));
+function mopCard(r,i,g){var c=el('div','pl-card'),lab=el('div','pl-lab',r['Менеджер']);lab.appendChild(el('span','pl-rank','№ '+(i+1)+' по факту'));c.appendChild(lab);c.appendChild(el('div','pl-mid',rub(r['Факт, ₽']||0)));
   if(r['План мин, ₽']){c.appendChild(pbar(r['Факт, ₽']||0,r['План мин, ₽'],r['План макс, ₽']));var s=el('div','pl-scale');s.appendChild(el('span','',pc(r['Выполнение мин, %']||0)+' от минимума'));s.appendChild(el('span','','мин '+mln(r['План мин, ₽'])+' · ср '+mln(r['План ср, ₽'])+' · макс '+mln(r['План макс, ₽'])));c.appendChild(s);
    c.appendChild(el('div','pl-sub','До минимума '+rub(r['До мин, ₽']||0)+', нужно '+rub(r['Нужно в день до мин, ₽']||0)+' в день'));c.appendChild(el('div','pl-sub','При текущем темпе к концу месяца: '+rub(r['Прогноз к концу месяца, ₽']||0)+' — '+pc(r['Прогноз от минимума, %']||0)+' минимума'))}
   else c.appendChild(el('div','pl-sub','План на ноябрь не поставлен'));
@@ -242,7 +250,9 @@ page('mops','МОПы · план и факт',function(p){planCard(p);note(p,'�
   row('ЖМ 4.0 за ноябрь',rub(r['ЖМ 4 за ноябрь, ₽']||0));row('Королевская энергия 2 за ноябрь',rub(r['КЭ 2 за ноябрь, ₽']||0));row('ЖМ 3 за ноябрь',rub(r['ЖМ 3 за ноябрь, ₽']||0));row('Ещё к сбору по рассрочкам',rub(r['ВНР к сбору, ₽']||0));
   row('Оплат: полных / частичных',n1(r['Завершён'])+' / '+n1(r['Частично']));row('Средний чек',r['Средний чек, ₽']?rub(r['Средний чек, ₽']):'—');
   row('Заявка → курс',typeof r['Заявка → курс, %']==='number'?pc(r['Заявка → курс, %'])+' из '+n1(r['Заявок']):'—',cm(r['Заявка → курс, %'],r._avg_z));row('Бронь → курс',typeof r['Бронь → курс, %']==='number'?pc(r['Бронь → курс, %'])+' из '+n1(r['Оплаченных броней']):'—',cm(r['Бронь → курс, %'],r._avg_b));
-  row('Новая заявка не разобрана',n1(r['Новая заявка не разобрана']));row('Счёт 2+ дня / брони молчат',n1(r['Счёт 2+ дня'])+' / '+n1(r['Бронь оплачена, молчат']));c.appendChild(kvv);g.appendChild(c)});
+  row('Новая заявка не разобрана',n1(r['Новая заявка не разобрана']));row('Счёт 2+ дня / брони молчат',n1(r['Счёт 2+ дня'])+' / '+n1(r['Бронь оплачена, молчат']));c.appendChild(kvv);g.appendChild(c)}
+page('mops','МОПы · план и факт',function(p){planCard(p);note(p,'План ноября — чистыми со всеми ВНР: 50 / 57 / 65 млн ₽. Факт — как в таблице ЗП: по каждому заказу менеджера «Заработано» минус оплаченное в октябре, по ЖМ 4.0 (с бронями), Королевской энергии 2 и ЖМ 3.');
+ h2(p,'Каждый МОП');var g=grid(p,'g2');(D.mop_cards||[]).forEach(function(r,i){mopCard(r,i,g)});
  note(p,'Деньги — по полю «Менеджер» в заказе GetCourse, конверсии — по ответственному в amoCRM. У Ирины Яценко, Виктории и Елизаветы Чижевской плана нет.')});
 
 page('events','Мероприятия',function(p){
@@ -279,10 +289,66 @@ page('lido','Отдел лидорубов',function(p){var o=kv('o_kpi'),g=grid
   row('Передано МОПам: бронь / курс',n1(r['Передано МОПам (тег)'])+': '+n1(r['из переданных оплатили бронь'])+' / '+n1(r['из переданных оплатили тариф']));row('Денег с переданных сделок',rub(r['Оплачено по переданным, ₽']||0));c.appendChild(kvv);g.appendChild(c)});
  h2(p,'Неразобранные сделки: сколько дней лежат');table(p,'l_age');h2(p,'Лидорубы: воронка');table(p,'l_mgr');h2(p,'Передано в отдел продаж');table(p,'l_pass')});
 
-var tabs=document.getElementById('tabs'),host=document.getElementById('pages'),secs={},btns={};
-PAGES.forEach(function(pg){var b=el('button','pl-tab',pg.title);b.type='button';b.addEventListener('click',function(){show(pg.id,true)});tabs.appendChild(b);btns[pg.id]=b;var s=el('section');s.hidden=true;host.appendChild(s);secs[pg.id]=s;try{pg.fn(s)}catch(e){s.appendChild(el('p','pl-note','Не удалось построить раздел: '+e.message))}});
-function show(id,link){if(!secs[id])id=PAGES[0].id;PAGES.forEach(function(pg){secs[pg.id].hidden=pg.id!==id;btns[pg.id].classList.toggle('on',pg.id===id)});if(link){try{history.replaceState(null,'','#'+id)}catch(e){}}}
-show(String(location.hash||'').slice(1),false);
+function planDec(p){var k=kv('d_kpi'),fact=k.dec_mop_earn||0,host=el('div');
+ function draw(){host.replaceChildren();var pl=DEC[LVL],c=el('div','pl-card pl-hero');c.appendChild(el('div','pl-lab','План декабря, отдел: заработано чистыми по заказам с менеджером'));c.appendChild(el('div','pl-big',rub(fact)));c.appendChild(pbar(fact,DEC.min,DEC.max));
+  var s=el('div','pl-scale');s.appendChild(el('span','','0'));s.appendChild(el('span','','мин '+mln(DEC.min)+' · ср '+mln(DEC.mid)+' · макс '+mln(DEC.max)));c.appendChild(s);
+  var left=Math.max(0,pl-fact),dl=Math.max(1,DEC.days-(k.days_n||1)+1);
+  c.appendChild(el('div','pl-sub','Уровень «'+LV[LVL]+'» '+mln(pl)+' ₽: выполнено '+pc(fact/pl*100)+'. Осталось '+rub(left)+' — это '+rub(left/dl)+' в день на оставшиеся '+nf.format(dl)+' дн., включая '+k.today_lbl+'.'));
+  if(k.dec_auto_earn)c.appendChild(el('div','pl-sub','Ещё '+rub(k.dec_auto_earn)+' пришло по заказам без менеджера. В факт плана они попадут, когда в GetCourse проставят менеджера.'));host.appendChild(c)}
+ switcher(p,'Уровень плана',[['min','Минимум · 50 млн'],['mid','Средний · 67 млн'],['max','Максимум · 84 млн']],LVL,function(v){LVL=v;draw()});p.appendChild(host);draw()}
+function decSlice(){var d=D.d_days||[];if(!d.length)return {rows:[],lab:'—'};var last=d[d.length-1];
+ if(PERIOD==='day')return {rows:[last],lab:last['День']};
+ if(PERIOD==='week'){var dt=new Date(last.date+'T00:00:00Z'),wd=(dt.getUTCDay()+6)%7,from=new Date(dt.getTime()-wd*864e5).toISOString().slice(0,10),r=d.filter(function(x){return x.date>=from});return {rows:r,lab:'неделя с '+r[0]['День'].slice(0,5)}}
+ return {rows:d,lab:d[0]['День'].slice(0,5)+'–'+last['День'].slice(0,5)}}
+function periodDec(p,k){var s=decSlice(),R=s.rows,all=PERIOD==='all',pa=null;function sum(c){var t=0;R.forEach(function(r){t+=r[c]||0});return t}
+ (D.p_period||[]).forEach(function(x){if(x.period==='all')pa=x});var paid=sum('Всего оплачено, ₽'),earn=sum('За вычетом комиссий, ₽');if(PERIOD==='month'||all){paid=k.dec_paid||0;earn=k.dec_earn||0}if(all&&pa){paid+=pa['Оплачено, ₽']||0;earn+=pa['Заработано, ₽']||0}
+ var g=grid(p,'g5');card(g,'Оплачено с комиссиями · '+(all?'весь запуск с 01.10':s.lab),rub(paid),'ЖМ 4.0 + Королевская энергия 2 + ЖМ 3, без броней',true);card(g,'За вычетом комиссий',rub(earn),all?'октябрь, ноябрь и декабрь':null);
+ card(g,'Новых продаж ЖМ 4.0',n1(sum('ЖМ 4.0: новых продаж, шт')),'доплат по рассрочкам '+n1(sum('ЖМ 4.0: доплат, шт'))+(all?' · за декабрь':''));card(g,'Броней оплачено',n1(sum('Броней оплачено, шт')),all?'за декабрь':null);card(g,'Заявок в «Курс ЖМ»',n1(sum('Заявок в «Курс ЖМ», шт')),'лидорубам '+n1(sum('Заявок лидорубам, шт'))+' · amoCRM'+(all?' · за декабрь':''));
+ if(PERIOD==='month'){h2(p,'Состав поступлений за декабрь');g=grid(p,'g5');card(g,'Поступило до комиссий и возвратов',rub((k.dec_paid||0)+(k.ref_sum||0)));card(g,'Возвраты','− '+rub(k.ref_sum||0),n1(k.ref_n)+' шт');card(g,'Комиссии','− '+rub((k.dec_paid||0)-(k.dec_earn||0)),'банки и рассрочки');card(g,'Итог после комиссий и возвратов',rub(k.dec_earn||0),'с менеджером '+rub(k.dec_mop_earn||0)+', без менеджера '+rub(k.dec_auto_earn||0),true);card(g,'Брони отдельно',rub(k.bron_sum||0),n1(k.bron_n)+' шт, в итог не входят')}}
+function decCard(x,host,m){var r=x.r,c=el('div','pl-card'),lab=el('div','pl-lab',x.n);lab.appendChild(el('span','pl-rank',x.cat));c.appendChild(lab);c.appendChild(el('div','pl-mid',rub(x.f)));c.appendChild(pbar(x.f,x.pl.min,x.pl.max));
+ var s=el('div','pl-scale');s.appendChild(el('span','',pc(x.f/x.pl.min*100)+' от минимума'));s.appendChild(el('span','','мин '+mln(x.pl.min)+' · ср '+mln(x.pl.mid)+' · макс '+mln(x.pl.max)));c.appendChild(s);
+ var kvv=el('div','pl-kv');function row(n,v){var d=el('div');d.appendChild(el('span','',n));d.appendChild(el('strong','',v));kvv.appendChild(d)}
+ row('Новых продаж / доплат / возвратов',n1(r['Новых продаж, шт']||0)+' / '+n1(r['Доплат, шт']||0)+' / '+n1(r['Возвратов, шт']||0));row('Оплачено с комиссиями',rub(r['Оплачено, ₽']||0));row('ЖМ 4.0, чистыми',rub(r['ЖМ 4.0: заработано, ₽']||0));row('Королевская энергия 2, чистыми',rub(r['КЭ 2: заработано, ₽']||0));row('ЖМ 3, чистыми',rub(r['ЖМ 3: заработано, ₽']||0));
+ if(m){row('Заявка → курс, весь запуск',typeof m['Заявка → курс, %']==='number'?pc(m['Заявка → курс, %'])+' из '+n1(m['Заявок']):'—');row('Бронь → курс, весь запуск',typeof m['Бронь → курс, %']==='number'?pc(m['Бронь → курс, %'])+' из '+n1(m['Оплаченных броней']):'—');row('Новая заявка не разобрана',n1(m['Новая заявка не разобрана']));row('Счёт 2+ дня / брони молчат',n1(m['Счёт 2+ дня'])+' / '+n1(m['Бронь оплачена, молчат']));row('Ещё к сбору по рассрочкам',rub(m['ВНР к сбору, ₽']||0))}
+ c.appendChild(kvv);host.appendChild(c)}
+function teamBlock(p){var dec=MONTH==='dec',k=kv('d_kpi'),o=kv('o_kpi'),rows=[],cards={};(D.mop_cards||[]).forEach(function(r,i){cards[r['Менеджер']]=[r,i]});
+ h2(p,'Команда: план и факт · '+(dec?'декабрь':'ноябрь'));
+ if(dec){var by={};(D.d_mgr||[]).forEach(function(r){by[r['Менеджер (поле ГК)']]=r});DEC.team.forEach(function(n){var nv=DEC.novn.indexOf(n)>=0,r=by[n]||{};rows.push({n:n,cat:nv?'Новичок':'Старичок',pl:nv?DEC.nov:DEC.old,f:r['Всего заработано, ₽']||0,r:r})});
+  Object.keys(by).forEach(function(n){if(DEC.team.indexOf(n)<0&&!by[n]._h&&!/Без менеджера/.test(n))rows.push({n:n,cat:'Без плана',pl:null,f:by[n]['Всего заработано, ₽']||0,r:by[n]})})}
+ else (D.mop_cards||[]).forEach(function(r){rows.push({n:r['Менеджер'],cat:'',pl:r['План мин, ₽']?{min:r['План мин, ₽'],mid:r['План ср, ₽'],max:r['План макс, ₽']}:null,f:r['Факт, ₽']||0,r:r})});
+ rows.sort(function(a,b){return b.f-a.f});var dl=Math.max(1,DEC.days-(k.days_n||1)+1);
+ function lvl(x){return !x.pl?'—':x.f>=x.pl.max?'Максимальный':x.f>=x.pl.mid?'Средний':x.f>=x.pl.min?'Минимальный':'Ниже минимума'}
+ var cols=['Менеджер'].concat(dec?['Категория']:[]).concat(['План мин','Факт','Выполнение','До минимума']).concat(dec?['Нужно в день']:[]).concat(['Планка']);
+ var w=el('div','pl-wrap'),t=el('table','pl-t'),th=el('thead'),hr=th.insertRow();cols.forEach(function(c,i){hr.appendChild(el('th',i===0?'c0':'',c))});var tb=el('tbody'),host=el('div'),trs=[];host.style.maxWidth='760px';
+ function pick(i){trs.forEach(function(x,j){x.classList.toggle('sel',j===i)});host.replaceChildren();var x=rows[i];if(!x)return;if(dec){if(x.pl)decCard(x,host,(cards[x.n]||cards[x.n.split(' ')[0]]||[])[0]);else host.appendChild(el('p','pl-note','Личный план на декабрь не поставлен. Заработано '+rub(x.f)+'.'))}else{var cr=cards[x.n];if(cr)mopCard(cr[0],cr[1],host)}}
+ rows.forEach(function(x,i){var tr=tb.insertRow();tr.className='clk';tr.tabIndex=0;var left=x.pl?Math.max(0,x.pl.min-x.f):null;
+  var v=[x.n].concat(dec?[x.cat]:[]).concat([x.pl?rub(x.pl.min):'—',rub(x.f),x.pl?pc(x.f/x.pl.min*100):'—',left===null?'—':left?rub(left):'выполнен']).concat(dec?[left?rub(left/dl):'—']:[]).concat([lvl(x)]);
+  v.forEach(function(val,ci){var td=el(ci===0?'th':'td',ci===0?'c0':'',ci===0?nmx(val):val);tr.appendChild(td)});tr.addEventListener('click',function(){pick(i)});tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(i)}});trs.push(tr)});
+ var tot=tb.insertRow();tot.className='hd';var tf=dec?(k.dec_mop_earn||0):(o.pl_fact||0),tm=dec?DEC.min:(o.pl_min||0),tl=Math.max(0,tm-tf);
+ ['ИТОГО отдел'].concat(dec?['']:[]).concat([rub(tm),rub(tf),tm?pc(tf/tm*100):'—',tl?rub(tl):'выполнен']).concat(dec?[tl?rub(tl/dl):'—']:[]).concat(['']).forEach(function(val,ci){tot.appendChild(el(ci===0?'th':'td',ci===0?'c0':'',val))});
+ t.appendChild(th);t.appendChild(tb);w.appendChild(t);p.appendChild(w);
+ note(p,dec?'Нажмите на строку, чтобы открыть карточку менеджера. Факт — «Заработано» по заказам менеджера в GetCourse с 01.12, все продукты. Личные планы декабря: старичок 7,81 / 10,47 / 13,13 млн ₽, новичок 5,47 / 7,33 / 9,19 млн ₽. В итог отдела входят все заказы с менеджером.':'Нажмите на строку, чтобы открыть карточку менеджера. Факт — как в таблице ЗП: по каждому заказу менеджера «Заработано» минус оплаченное в октябре, по ЖМ 4.0 (с бронями), Королевской энергии 2 и ЖМ 3. Планка определяет ставку.');
+ p.appendChild(host);pick(0)}
+
+tab('pulse','Пульс',function(p){if(MONTH==='dec'){planDec(p);PG.dec(p)}else PG.pulse(p)});
+tab('svodka','Сводка РОПа',function(p){var o=kv('o_kpi'),k=kv('d_kpi'),pk=kv('p_kpi'),g=grid(p,'g5');
+ if(MONTH==='dec'){var f=k.dec_mop_earn||0;card(g,'Заработано чистыми · декабрь',rub(f),'по заказам с менеджером, на '+k.today_lbl,true);card(g,'План месяца',pc(f/DEC.min*100),'от минимума '+mln(DEC.min)+' ₽');card(g,'Новых продаж',n1((k.zhm_new||0)+(k.ke_new||0)+(k.zhm3_new||0)),'доплат по рассрочкам '+n1((k.zhm_dop||0)+(k.ke_dop||0)+(k.zhm3_dop||0)));card(g,'Возвраты',n1(k.ref_n),'на '+rub(k.ref_sum||0));card(g,'Без менеджера',rub(k.dec_auto_earn||0),'заказы без менеджера в GetCourse, чистыми')}
+ else{card(g,'Заработано чистыми · ноябрь',rub(o.pl_fact||0),'как в таблице ЗП',true);card(g,'План месяца',pc(o.pl_pct||0),'от минимума '+mln(o.pl_min||0)+' ₽');card(g,'Оплат ЖМ 4.0 за запуск',n1((pk.zhm_full||0)+(pk.zhm_part||0)),'полных '+n1(pk.zhm_full)+', частичных '+n1(pk.zhm_part));card(g,'Оплатили бронь',n1(pk.bron_n),'купили курс '+pc(pk.cr_any||0));card(g,'Без менеджера',n1(pk.zhm_auto_n),'заказов ЖМ 4.0 на '+rub(pk.zhm_auto_sum||0))}
+ h2(p,'На что обратить внимание');g=grid(p,'g5');card(g,'Заявок не разобрано',n1(o.f_new),'из них с оплаченной бронью '+n1(o.f_new_bron),true);card(g,'Счёт висит 2+ дня',n1(o.f_inv));card(g,'Бронь оплачена, молчат',n1(o.f_bron_silent));card(g,'Бронь без движения 3+ дня',n1(o.f_bron_stale));card(g,'Лидорубы: не разобрано',n1(o.ld_new),'старше 7 дней '+n1(o.ld_new7));
+ note(p,'По сделкам amoCRM на дату выгрузки amoCRM, она указана в подписи вверху страницы. По менеджерам — на вкладке «Отдел продаж».');
+ reportText(p)});
+tab('op','Отдел продаж',function(p){teamBlock(p);h2(p,'Конверсии и воронка · весь запуск');PG.op(p)});
+tab('lido','Отдел лидорубов',function(p){PG.lido(p)});
+tab('events','Мероприятия',function(p){PG.events(p);PG.quick(p)});
+
+var tabs=document.getElementById('tabs'),host=document.getElementById('pages'),ctl=document.getElementById('ctl'),secs={},btns={};
+TABS.forEach(function(pg){var b=el('button','pl-tab',pg.title);b.type='button';b.addEventListener('click',function(){show(pg.id,true)});tabs.appendChild(b);btns[pg.id]=b;var s=el('section');s.hidden=true;host.appendChild(s);secs[pg.id]=s});
+function render(){TABS.forEach(function(pg){var s=secs[pg.id];s.replaceChildren();try{pg.fn(s)}catch(e){s.appendChild(el('p','pl-note','Не удалось построить раздел: '+e.message))}})}
+function show(id,link){if(!secs[id])id=TABS[0].id;TABS.forEach(function(pg){secs[pg.id].hidden=pg.id!==id;btns[pg.id].classList.toggle('on',pg.id===id)});if(link){try{history.replaceState(null,'','#'+id)}catch(e){}}}
+var sel=el('select','pl-sel');sel.id='month';sel.setAttribute('aria-label','Месяц');(D.d_kpi?[['dec','Декабрь 2026'],['nov','Ноябрь 2026 · архив']]:[['nov','Ноябрь 2026']]).forEach(function(o){var x=el('option','',o[1]);x.value=o[0];sel.appendChild(x)});sel.value=MONTH;sel.addEventListener('change',function(){MONTH=sel.value;render()});
+var mw=el('div','pl-per');mw.appendChild(el('span','pl-perl','Месяц'));mw.appendChild(sel);ctl.appendChild(mw);
+switcher(ctl,'Период',[['day','День'],['week','Неделя'],['month','Месяц'],['all','Весь запуск']],PERIOD,function(v){PERIOD=v;render()});
+render();show(String(location.hash||'').slice(1),false);
 var k=kv('p_kpi'),lead=document.getElementById('lead');
 var dk=kv('d_kpi');if(D.d_kpi)lead.textContent='Ноябрь закрыт: за '+k.today_lbl+' по ЖМ 4.0 '+n1(k.zhm_t_n)+' оплат на '+rub(k.zhm_t_paid||0)+'. Декабрь на '+dk.today_lbl+': оплачено '+rub(dk.dec_paid||0)+', оплат '+n1(dk.dec_n)+'.';else lead.textContent='За '+k.yday_lbl+' оплачено по ЖМ 4.0 '+rub(k.zhm_y_paid||0)+'. Сегодня, '+k.today_lbl+', на момент выгрузки: '+n1(k.zhm_t_n)+' оплат на '+rub(k.zhm_t_paid||0)+'.';
 })();
