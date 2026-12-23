@@ -172,7 +172,7 @@ var PG={},TABS=[];
 function page(id,title,fn){PG[id]=fn}
 function tab(id,title,fn){TABS.push({id:id,title:title,fn:fn})}
 var MONTH=D.d_kpi?'dec':'nov',PERIOD='month',LVL='min';
-var DEC={min:50e6,mid:67e6,max:84e6,old:{min:7812500,mid:10468750,max:13125000},nov:{min:5468750,mid:7328125,max:9187500},novn:['Ирина Яценко','Виктория Сидорова'],team:['Злата','Елизавета Аллабергенова','Екатерина Трофимова','Ирина','Александра Гоцуляк','Ирина Яценко','Виктория Сидорова'],days:31};
+var DEC={min:46e6,mid:63e6,max:80e6,old:{min:7187500,mid:9843750,max:12500000},nov:{min:5031250,mid:6890625,max:8750000},novn:['Ирина Яценко','Виктория Сидорова'],team:['Злата','Елизавета Аллабергенова','Екатерина Трофимова','Ирина','Александра Гоцуляк','Ирина Яценко','Виктория Сидорова'],days:31};
 var RNG=['',''];
 var LV={min:'Минимум',mid:'Средний',max:'Максимум'};
 
@@ -324,7 +324,7 @@ function planDec(p){var k=kv('d_kpi'),fact=k.dec_mop_earn||0,host=el('div');
    var kvv=el('div','pl-kv');function row(n,v){var d=el('div');d.appendChild(el('span','',n));d.appendChild(el('strong','',v));kvv.appendChild(d)}
    row('Уже пришло в декабре, все заказы',rub(k.dec_earn||0));row('База на 01.12: ещё ожидается',rub(lb)+' из '+rub(k.fc_base));row('Доплаты по рассрочкам: ещё ожидается',rub(ld)+' из '+rub(k.fc_deb));row(gap>0?'Не хватает до уровня «'+LV[LVL]+'»':'Запас к уровню «'+LV[LVL]+'»',rub(Math.abs(gap)));f.appendChild(kvv);
    f.appendChild(el('div','pl-sub','База на 01.12: '+nf.format(k.fc_bron_n)+' оплаченных броней без курса × 44,8 % и '+nf.format(k.fc_req_n)+' заявки без брони × 15,5 %, из них 45 % закроются в декабре, чек 80 000 ₽. Доплаты: треть остатка по рассрочкам ЖМ 4.0. Новые продажи и доплаты декабря вычитаются из ожидания, чтобы не считать дважды. Продажи с демо и новогодней распродажи в прогноз не входят.'));host.appendChild(f)}}
- switcher(p,'Уровень плана',[['min','Минимум · 50 млн'],['mid','Средний · 67 млн'],['max','Максимум · 84 млн']],LVL,function(v){LVL=v;render()});p.appendChild(host);draw()}
+ switcher(p,'Уровень плана',[['min','Минимум · 46 млн'],['mid','Средний · 63 млн'],['max','Максимум · 80 млн']],LVL,function(v){LVL=v;render()});p.appendChild(host);draw()}
 function decSlice(){var d=D.d_days||[];if(!d.length)return {rows:[],lab:'—'};var last=d[d.length-1];
  if(PERIOD==='day')return {rows:[last],lab:last['День']};
  if(PERIOD==='custom'){var a=RNG[0]||d[0].date,b=RNG[1]||last.date,rr=d.filter(function(x){return x.date>=a&&x.date<=b});return {rows:rr,lab:rr.length?rr[0]['День'].slice(0,5)+'–'+rr[rr.length-1]['День'].slice(0,5):'нет дней в диапазоне'}}
